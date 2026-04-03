@@ -1,0 +1,25 @@
+# --- ML Backend & Tokenizers (Bản fix lỗi BPE và Vocab) ---
+transformers==4.41.2
+tokenizers==0.19.1
+sentencepiece
+datasets
+accelerate
+
+# --- Data Processing ---
+pandas
+numpy
+scikit-learn
+
+# --- Web App & API (Giao diện chuẩn FastAPI) ---
+fastapi
+uvicorn
+pydantic
+
+# --- System & Text Validation ---
+langdetect
+
+# --- PyTorch (Phiên bản tương thích với CUDA 11.8 Local) ---
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch
+torchvision
+torchaudio

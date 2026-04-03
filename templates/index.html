@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViSoBERT 🚀 Phân tích Cảm xúc Tiếng Việt</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #38bdf8, #818cf8, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 140px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 1rem;
+            color: #e2e8f0;
+            font-size: 1rem;
+            resize: vertical;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        textarea::placeholder {
+            color: #64748b;
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 20px -3px rgba(99, 102, 241, 0.5);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .results {
+            margin-top: 2rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
+            display: none;
+        }
+
+        .results.show {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+
+        .result-label {
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .label-POS { color: #10b981; }
+        .label-NEG { color: #f43f5e; }
+        .label-NEU { color: #94a3b8; }
+
+        .progress-item {
+            margin-bottom: 1.2rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+
+        .fill-POS { background: linear-gradient(to right, #10b981, #34d399); }
+        .fill-NEG { background: linear-gradient(to right, #f43f5e, #fb7185); }
+        .fill-NEU { background: linear-gradient(to right, #64748b, #94a3b8); }
+
+        .loading-spinner {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Vietnamese Sentiment AI</h1>
+            <p>Trí tuệ nhân tạo phân tích cảm xúc (Tích cực - Tiêu cực) trên nền mô hình ViSoBERT.</p>
+        </div>
+
+        <div class="input-wrapper">
+            <textarea id="text-input" placeholder="Nhập một câu tiếng việt mà bạn muốn AI phân tích..." spellcheck="false"></textarea>
+        </div>
+
+        <button id="submit-btn" onclick="analyzeText()">
+            <span id="btn-text">🚀 Bắt Đầu Phân Tích</span>
+            <div id="loading" class="loading-spinner"></div>
+        </button>
+
+        <div id="results" class="results">
+            <div id="main-label" class="result-label"></div>
+            
+            <div class="progress-item">
+                <div class="progress-header">
+                    <span>😁 Tích Cực (POS)</span>
+                    <span id="score-pos">0%</span>
+                </div>
+                <div class="progress-bar"><div id="bar-pos" class="progress-fill fill-POS"></div></div>
+            </div>
+
+            <div class="progress-item">
+                <div class="progress-header">
+                    <span>😐 Trung Lập (NEU)</span>
+                    <span id="score-neu">0%</span>
+                </div>
+                <div class="progress-bar"><div id="bar-neu" class="progress-fill fill-NEU"></div></div>
+            </div>
+
+            <div class="progress-item">
+                <div class="progress-header">
+                    <span>😡 Tiêu Cực (NEG)</span>
+                    <span id="score-neg">0%</span>
+                </div>
+                <div class="progress-bar"><div id="bar-neg" class="progress-fill fill-NEG"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const btnText = document.getElementById('btn-text');
+        const loading = document.getElementById('loading');
+        const submitBtn = document.getElementById('submit-btn');
+        const resultsDiv = document.getElementById('results');
+
+        const mainLabel = document.getElementById('main-label');
+        const barPos = document.getElementById('bar-pos');
+        const barNeu = document.getElementById('bar-neu');
+        const barNeg = document.getElementById('bar-neg');
+        const numPos = document.getElementById('score-pos');
+        const numNeu = document.getElementById('score-neu');
+        const numNeg = document.getElementById('score-neg');
+
+        const mapLabel = {
+            'POS': '👉 Cảm Xúc: Tích Cực',
+            'NEG': '👉 Cảm Xúc: Tiêu Cực',
+            'NEU': '👉 Cảm Xúc: Trung Lập',
+        }
+
+        async function analyzeText() {
+            const text = document.getElementById('text-input').value;
+            if (!text.trim()) {
+                alert("Vui lòng nhập đoạn văn cần phân tích!");
+                return;
+            }
+
+            // Giao diện loading
+            btnText.style.display = 'none';
+            loading.style.display = 'block';
+            submitBtn.disabled = true;
+            resultsDiv.classList.remove('show');
+
+            // Reset width 0% visually
+            barPos.style.width = '0%'; barNeu.style.width = '0%'; barNeg.style.width = '0%';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+                
+                if(data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                // Chờ DOM update nhẹ để kích hoạt animation mượt
+                setTimeout(() => {
+                    resultsDiv.classList.add('show');
+                    
+                    const p = data.scores['POS'] * 100;
+                    const e = data.scores['NEU'] * 100;
+                    const n = data.scores['NEG'] * 100;
+
+                    // Thay UI
+                    mainLabel.className = `result-label label-${data.top_label}`;
+                    mainLabel.innerText = mapLabel[data.top_label] || data.top_label;
+
+                    // Animation Progress Bars
+                    barPos.style.width = `${p}%`;
+                    barNeu.style.width = `${e}%`;
+                    barNeg.style.width = `${n}%`;
+
+                    numPos.innerText = `${p.toFixed(2)}%`;
+                    numNeu.innerText = `${e.toFixed(2)}%`;
+                    numNeg.innerText = `${n.toFixed(2)}%`;
+                }, 100);
+
+            } catch (err) {
+                alert("Đã xảy ra lỗi kết nối với máy chủ API!");
+                console.error(err);
+            } finally {
+                // Return UI back
+                btnText.style.display = 'block';
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
